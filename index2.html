@@ -1,0 +1,1712 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Chess 3D (Three.js) + قوانین کامل + چت</title>
+
+  <style>
+    :root{
+      --ui-bg: rgba(10,12,18,.58);
+      --ui-border: rgba(255,255,255,.10);
+      --ui-text: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.65);
+      --accent: #7c5cff;
+
+      --radius: 18px;
+
+      /* تم‌ها: فقط برای UI و هماهنگی رنگ‌ها */
+      --sq-light: #e7d6b8;
+      --sq-dark:  #6b4a2f;
+
+      --bg-king-gold: rgba(240,200,90,.26);
+      --bg-king-ink: rgba(0,0,0,.40);
+    }
+
+    [data-theme="marble"]{
+      --sq-light: #f0f0f2;
+      --sq-dark:  #b9bcc6;
+      --accent: #31a9ff;
+      --bg-king-gold: rgba(120,180,255,.20);
+      --bg-king-ink: rgba(0,0,0,.36);
+    }
+    [data-theme="mafia"]{
+      --sq-light: #2b2430;
+      --sq-dark:  #141018;
+      --accent: #d4a43a;
+      --bg-king-gold: rgba(212,164,58,.26);
+      --bg-king-ink: rgba(0,0,0,.42);
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Vazirmatn", "Tahoma", Arial, sans-serif;
+      color: var(--ui-text);
+      background:#07080c;
+      overflow-x:hidden;
+    }
+
+   /* پس‌زمینه سلطنتی واضح‌تر + نور حجمی */
+.bg{
+  position:fixed; inset:0;
+  z-index:-2;
+  overflow:hidden;
+  background:
+    radial-gradient(1200px 900px at 18% 20%, rgba(124,92,255,.30), transparent 60%),
+    radial-gradient(900px 700px at 82% 70%, rgba(60,160,255,.26), transparent 58%),
+    radial-gradient(1000px 800px at 52% 18%, var(--bg-king-gold), transparent 62%),
+    linear-gradient(180deg, #070812 0%, #0b0f1a 55%, #05060a 100%);
+}
+
+/* سیلوئت شاه و سربازها (واضح‌تر) */
+.bg::before{
+  content:"";
+  position:absolute; inset:-40px;
+  background:
+    url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1000" viewBox="0 0 1800 1000"><defs><radialGradient id="fog" cx=".5" cy=".62" r=".62"><stop offset="0" stop-color="%23ffffff" stop-opacity=".18"/><stop offset=".55" stop-color="%23ffffff" stop-opacity=".07"/><stop offset="1" stop-color="%23ffffff" stop-opacity="0"/></radialGradient><radialGradient id="spot" cx=".5" cy=".28" r=".55"><stop offset="0" stop-color="%23ffd36a" stop-opacity=".28"/><stop offset=".55" stop-color="%23ffd36a" stop-opacity=".08"/><stop offset="1" stop-color="%23ffd36a" stop-opacity="0"/></radialGradient><linearGradient id="v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="%23000000" stop-opacity=".04"/><stop offset=".5" stop-color="%23000000" stop-opacity=".25"/><stop offset="1" stop-color="%23000000" stop-opacity=".45"/></linearGradient></defs><rect width="1800" height="1000" fill="url(%23v)"/><rect width="1800" height="1000" fill="url(%23spot)"/><rect width="1800" height="1000" fill="url(%23fog)"/><g fill="%23000000" opacity=".32"><g transform="translate(160 610) scale(1.05)"><path d="M40 0c15 0 28 13 28 28 0 11-7 21-17 26l8 62H21l8-62C19 49 12 39 12 28 12 13 25 0 40 0z"/><rect x="28" y="120" width="24" height="90" rx="10"/></g><g transform="translate(255 655) scale(.9)"><path d="M40 0c15 0 28 13 28 28 0 11-7 21-17 26l8 62H21l8-62C19 49 12 39 12 28 12 13 25 0 40 0z"/><rect x="28" y="120" width="24" height="90" rx="10"/></g><g transform="translate(350 620) scale(.98)"><path d="M40 0c15 0 28 13 28 28 0 11-7 21-17 26l8 62H21l8-62C19 49 12 39 12 28 12 13 25 0 40 0z"/><rect x="28" y="120" width="24" height="90" rx="10"/></g><g transform="translate(450 660) scale(.88)"><path d="M40 0c15 0 28 13 28 28 0 11-7 21-17 26l8 62H21l8-62C19 49 12 39 12 28 12 13 25 0 40 0z"/><rect x="28" y="120" width="24" height="90" rx="10"/></g><g transform="translate(1350 620) scale(.98)"><path d="M40 0c15 0 28 13 28 28 0 11-7 21-17 26l8 62H21l8-62C19 49 12 39 12 28 12 13 25 0 40 0z"/><rect x="28" y="120" width="24" height="90" rx="10"/></g><g transform="translate(1450 660) scale(.88)"><path d="M40 0c15 0 28 13 28 28 0 11-7 21-17 26l8 62H21l8-62C19 49 12 39 12 28 12 13 25 0 40 0z"/><rect x="28" y="120" width="24" height="90" rx="10"/></g><g transform="translate(1545 655) scale(.9)"><path d="M40 0c15 0 28 13 28 28 0 11-7 21-17 26l8 62H21l8-62C19 49 12 39 12 28 12 13 25 0 40 0z"/><rect x="28" y="120" width="24" height="90" rx="10"/></g><g transform="translate(1640 610) scale(1.05)"><path d="M40 0c15 0 28 13 28 28 0 11-7 21-17 26l8 62H21l8-62C19 49 12 39 12 28 12 13 25 0 40 0z"/><rect x="28" y="120" width="24" height="90" rx="10"/></g></g><g transform="translate(850 130)"><g opacity=".58"><path fill="%23000000" d="M55 0l12 22 26-12 6 30 30 6-12 26 22 12-22 12 12 26-30 6-6 30-26-12-12 22-12-22-26 12-6-30-30-6 12-26-22-12 22-12-12-26 30-6 6-30 26 12z"/><path fill="%23000000" d="M55 140c-34 0-60 24-60 57 0 19 9 36 22 46-5 32-14 78-14 78h104s-9-46-14-78c13-10 22-27 22-46 0-33-26-57-60-57z"/><path fill="%23000000" d="M25 350h60c9 0 16 7 16 16v28c0 9-7 16-16 16H25c-9 0-16-7-16-16v-28c0-9 7-16 16-16z"/></g><g opacity=".22"><ellipse cx="55" cy="230" rx="240" ry="185" fill="%23ffffff"/></g></g></svg>') center/cover no-repeat;
+  filter: blur(.6px) saturate(1.22) contrast(1.12);
+  transform: scale(1.06);
+  opacity: .96;
+}
+
+/* پرتو نور + کنترل خوانایی UI */
+.bg::after{
+  content:"";
+  position:absolute; inset:0;
+  background:
+    radial-gradient(1100px 700px at 50% 18%, rgba(255,255,255,.18), transparent 62%),
+    conic-gradient(from 210deg at 50% 25%, rgba(255,214,120,.10), transparent 35%, rgba(124,92,255,.10), transparent 70%, rgba(60,160,255,.08), transparent),
+    linear-gradient(180deg, rgba(0,0,0,.18), rgba(0,0,0,.38));
+  z-index:1;
+  mix-blend-mode: screen;
+  opacity: .9;
+}
+
+
+    .app{
+      min-height:100%;
+      display:grid;
+      place-items:center;
+      padding: 18px 12px 26px;
+    }
+    .shell{
+      width:min(1180px, 96vw);
+      display:grid;
+      grid-template-columns: 1fr minmax(280px, 360px);
+      gap: 14px;
+      align-items:start;
+    }
+    @media (max-width: 980px){
+      .shell{ grid-template-columns: 1fr; }
+    }
+
+    .panel{
+      border:1px solid var(--ui-border);
+      background: var(--ui-bg);
+      backdrop-filter: blur(10px);
+      border-radius: var(--radius);
+      box-shadow: 0 18px 60px rgba(0,0,0,.45);
+    }
+
+    .topbar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding: 12px 14px;
+      gap: 10px;
+    }
+    .brand{
+      display:flex; align-items:center; gap:10px;
+      user-select:none;
+    }
+    .brand .dot{
+      width:12px;height:12px;border-radius:999px;
+      background: var(--accent);
+      box-shadow: 0 0 0 6px rgba(124,92,255,.15);
+    }
+    .brand .title{
+      font-weight: 800;
+      letter-spacing: .2px;
+      font-size: 15px;
+      line-height: 1.2;
+    }
+    .brand .sub{
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .controls{
+      display:flex; flex-wrap:wrap;
+      gap: 8px;
+      justify-content:flex-end;
+    }
+
+    button, select{
+      font: inherit;
+      color: var(--ui-text);
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      border-radius: 12px;
+      padding: 9px 10px;
+      cursor:pointer;
+      transition: transform .12s ease, background .12s ease, border-color .12s ease, opacity .12s ease;
+      outline:none;
+      user-select:none;
+    }
+    button:hover, select:hover{ transform: translateY(-1px); background: rgba(255,255,255,.09); border-color: rgba(255,255,255,.22); }
+    button:active{ transform: translateY(0px) scale(.99); }
+    button:disabled{ opacity:.5; cursor:not-allowed; transform:none; }
+    select{
+      padding-right: 26px;
+      appearance:none;
+      background-image:
+        linear-gradient(45deg, transparent 50%, rgba(255,255,255,.85) 50%),
+        linear-gradient(135deg, rgba(255,255,255,.85) 50%, transparent 50%);
+      background-position:
+        calc(100% - 14px) 55%,
+        calc(100% - 9px) 55%;
+      background-size: 6px 6px, 6px 6px;
+      background-repeat:no-repeat;
+    }
+
+    /* Canvas 3D */
+    .boardWrap{
+      padding: 14px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+   #threeWrap{
+  width: min(86vmin, 740px);
+  height: min(86vmin, 740px);  /* این خطو اضافه کن */
+  border-radius: 22px;
+  overflow:hidden;
+  position:relative;
+}
+
+
+     
+    canvas{ display:block; width:100%; height:100%; }
+
+    /* ساید */
+    .side{
+      padding: 12px 14px 14px;
+      display:flex;
+      flex-direction:column;
+      gap: 12px;
+      min-height: 560px;
+    }
+    @media (max-width: 980px){
+      .side{ min-height: unset; }
+      #threeWrap{ width: min(92vmin, 740px); }
+    }
+
+    .infoCard{
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 16px;
+      padding: 12px 12px;
+      background: rgba(255,255,255,.06);
+    }
+    .row{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 10px;
+      margin: 6px 0;
+    }
+    .label{ color: var(--muted); font-size: 12px; }
+    .value{ font-weight: 800; font-size: 13px; }
+    .badge{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.18);
+      font-weight: 800;
+      font-size: 12px;
+      white-space:nowrap;
+    }
+    .dotTurn{
+      width:10px;height:10px;border-radius:999px;
+      background: #fff;
+      box-shadow: 0 0 0 6px rgba(255,255,255,.10);
+    }
+    .dotTurn.black{ background: #111; box-shadow: 0 0 0 6px rgba(0,0,0,.18); }
+
+    /* چت */
+    .chat{
+      flex:1;
+      display:flex;
+      flex-direction:column;
+      gap: 10px;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 16px;
+      background: rgba(0,0,0,.18);
+      padding: 10px;
+      min-height: 260px;
+    }
+    .chatHead{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 10px;
+    }
+    .chatHead h3{
+      margin:0;
+      font-size: 13px;
+      color: rgba(255,255,255,.88);
+    }
+    .chatHead button{ padding: 7px 10px; border-radius: 12px; }
+    .chatLog{
+      flex:1;
+      overflow:auto;
+      padding: 8px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.04);
+      display:flex;
+      flex-direction:column;
+      gap: 8px;
+    }
+    .msg{
+      max-width: 92%;
+      padding: 9px 10px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.06);
+      line-height: 1.65;
+      font-size: 12px;
+      color: rgba(255,255,255,.92);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg .meta{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 10px;
+      margin-bottom: 4px;
+      font-size: 11px;
+      color: rgba(255,255,255,.65);
+    }
+    .msg.w{ align-self:flex-end; }
+    .msg.b{ align-self:flex-start; }
+
+    .chatBar{
+      display:grid;
+      grid-template-columns: 110px 1fr 90px;
+      gap: 8px;
+      align-items:center;
+    }
+    #chatInput{
+      width:100%;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      color: var(--ui-text);
+      border-radius: 12px;
+      padding: 10px 10px;
+      outline:none;
+    }
+    #chatInput:focus{
+      border-color: rgba(255,255,255,.24);
+      background: rgba(255,255,255,.08);
+    }
+
+    /* مودال پروموشن */
+    .modal{
+      position:fixed; inset:0;
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal.show{ display:flex; }
+    .modal .backdrop{
+      position:absolute; inset:0;
+      background: rgba(0,0,0,.55);
+      backdrop-filter: blur(8px);
+    }
+    .modal .box{
+      position:relative;
+      width:min(520px, 96vw);
+      border-radius: 18px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(15,18,26,.78);
+      box-shadow: 0 24px 90px rgba(0,0,0,.60);
+      padding: 14px;
+    }
+    .modal h2{ margin: 0 0 6px; font-size: 14px; }
+    .modal p{
+      margin: 0 0 12px;
+      color: rgba(255,255,255,.72);
+      font-size: 12px;
+      line-height:1.7;
+    }
+    .promoGrid{
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .promoBtn{
+      border-radius: 16px;
+      padding: 10px 8px;
+      display:grid;
+      place-items:center;
+      gap: 6px;
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.12);
+    }
+    .promoBtn:hover{ background: rgba(255,255,255,.10); }
+    .promoLbl{ font-size: 12px; color: rgba(255,255,255,.85); font-weight:800; }
+
+    .footerHint{
+      color: rgba(255,255,255,.66);
+      font-size: 12px;
+      line-height: 1.6;
+      padding: 0 2px;
+    }
+    .kbd{
+      display:inline-block;
+      padding: 2px 6px;
+      border-radius: 7px;
+      border: 1px solid rgba(255,255,255,.18);
+      background: rgba(0,0,0,.18);
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      margin: 0 2px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="bg" aria-hidden="true"></div>
+
+  <div class="app" id="app">
+    <div class="shell">
+      <div class="panel">
+        <div class="topbar">
+          <div class="brand">
+            <div class="dot"></div>
+            <div>
+              <div class="title">شطرنج ۳بعدی واقعی — قوانین کامل + چت</div>
+              <div class="sub">Three.js • کلیک/Drag • Undo • قلعه • آن‌پاسان • پروموشن</div>
+            </div>
+          </div>
+
+          <div class="controls">
+            <button id="btnNew" title="بازی جدید (ریست کامل)">New Game</button>
+            <button id="btnRestart" title="ریست">Restart</button>
+            <button id="btnUndo" title="Undo" disabled>Undo</button>
+            <button id="btnFlip" title="چرخاندن برد (فقط دوربین)">Flip Board</button>
+            <select id="themeSelect" title="تغییر تم">
+              <option value="royal">Royal Classic</option>
+              <option value="marble">Modern Marble</option>
+              <option value="mafia">Mafia Royal</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="boardWrap">
+          <div id="threeWrap" aria-label="Chess 3D Canvas"></div>
+        </div>
+      </div>
+
+      <div class="panel side">
+        <div class="infoCard">
+          <div class="row">
+            <div class="label">نوبت</div>
+            <div class="value">
+              <span class="badge">
+                <span class="dotTurn" id="turnDot"></span>
+                <span id="turnText">White</span>
+              </span>
+            </div>
+          </div>
+          <div class="row">
+            <div class="label">وضعیت</div>
+            <div class="value" id="statusText">در حال بازی</div>
+          </div>
+          <div class="row">
+            <div class="label">راهنما</div>
+            <div class="value" id="ruleText">کلیک/Drag برای حرکت</div>
+          </div>
+        </div>
+
+        <div class="chat">
+          <div class="chatHead">
+            <h3>Chat</h3>
+            <button id="btnClearChat" title="پاک کردن چت">Clear</button>
+          </div>
+
+          <div class="chatLog" id="chatLog"></div>
+
+          <form class="chatBar" id="chatForm">
+            <select id="chatAs" title="ارسال به نام">
+              <option value="w">White</option>
+              <option value="b">Black</option>
+            </select>
+            <input id="chatInput" type="text" placeholder="پیام بنویس و Enter بزن…" maxlength="300" autocomplete="off" />
+            <button id="btnSend" type="submit">Send</button>
+          </form>
+        </div>
+
+        <div class="footerHint">
+          راهنما: <span class="kbd">کلیک</span> مهره → خانه‌های مجاز.  
+          <span class="kbd">Drag</span> مهره روی خانه.  
+          <span class="kbd">Undo</span> یک حرکت برگشت.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- مودال پروموشن -->
+  <div class="modal" id="promoModal" role="dialog" aria-modal="true">
+    <div class="backdrop"></div>
+    <div class="box">
+      <h2>پروموشن سرباز</h2>
+      <p>سرباز به آخر رسید. یکی از مهره‌ها را انتخاب کن:</p>
+      <div class="promoGrid" id="promoGrid"></div>
+    </div>
+  </div>
+
+  
+ <script src="https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js"></script>
+ <script>
+/* ============================================================
+   Chess 3D (Three.js) + قوانین کامل + چت (بدون پیام Move)
+   - همه چیز یکجا
+   - لازم: وجود div#threeWrap در HTML
+   - لازم: وجود المان‌های UI (btnNew, btnRestart, btnUndo, btnFlip, themeSelect,
+           turnText, turnDot, statusText, ruleText, chatLog, chatForm, chatInput, chatAs, btnClearChat,
+           promoModal, promoGrid)
+   ============================================================ */
+
+console.log("JS RUNNING ✅", window.THREE);
+if(!window.THREE){
+  console.error("THREE لود نشده. اینترنت/CDN مشکل دارد.");
+}
+
+/* -----------------------------
+   Helpers
+----------------------------- */
+const FILES = "abcdefgh";
+const inBounds = (r,c)=> r>=0 && r<8 && c>=0 && c<8;
+const sqToAlg = (r,c)=> FILES[c] + (8-r);
+const pieceColor = (p)=> p ? p[0] : null;
+const pieceType  = (p)=> p ? p[1] : null;
+const opposite = (c)=> c==='w'?'b':'w';
+const clone = (o)=> JSON.parse(JSON.stringify(o));
+
+/* -----------------------------
+   State
+----------------------------- */
+const state = {
+  board: [],
+  turn: 'w',
+  flipped: false, // فقط دوربین
+  selected: null,
+  legalMoves: [],
+  lastMove: null,
+  history: [],
+  gameOver: false,
+
+  castling: { wK:true, wQ:true, bK:true, bQ:true },
+  enPassant: null,
+  halfmove: 0,
+  fullmove: 1,
+
+  pendingPromotion: null,
+
+  chat: []
+};
+
+/* -----------------------------
+   UI refs
+----------------------------- */
+const turnText = document.getElementById("turnText");
+const turnDot  = document.getElementById("turnDot");
+const statusText = document.getElementById("statusText");
+const ruleText = document.getElementById("ruleText");
+
+const btnNew = document.getElementById("btnNew");
+const btnRestart = document.getElementById("btnRestart");
+const btnUndo = document.getElementById("btnUndo");
+const btnFlip = document.getElementById("btnFlip");
+const themeSelect = document.getElementById("themeSelect");
+
+const elChatLog = document.getElementById("chatLog");
+const chatForm  = document.getElementById("chatForm");
+const chatInput = document.getElementById("chatInput");
+const chatAs    = document.getElementById("chatAs");
+const btnClearChat = document.getElementById("btnClearChat");
+
+const promoModal = document.getElementById("promoModal");
+const promoGrid  = document.getElementById("promoGrid");
+
+const wrap = document.getElementById("threeWrap");
+if(!wrap){
+  console.error("div#threeWrap پیدا نشد. در HTML باید وجود داشته باشد.");
+}
+
+/* -----------------------------
+   Theme
+----------------------------- */
+function loadTheme(){
+  const saved = localStorage.getItem("chessTheme3D") || "royal";
+  document.documentElement.setAttribute("data-theme", saved);
+  if(themeSelect) themeSelect.value = saved;
+}
+function setTheme(val){
+  document.documentElement.setAttribute("data-theme", val);
+  localStorage.setItem("chessTheme3D", val);
+  applyThemeTo3D();
+}
+
+/* -----------------------------
+   Chat
+----------------------------- */
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g, (c)=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+  }[c]));
+}
+function fmtTime(ts){
+  const d=new Date(ts);
+  return d.toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"});
+}
+function loadChat(){
+  try{
+    const saved = JSON.parse(localStorage.getItem("chessChat3D") || "[]");
+    state.chat = Array.isArray(saved) ? saved : [];
+  }catch{ state.chat = []; }
+}
+function saveChat(){
+  localStorage.setItem("chessChat3D", JSON.stringify(state.chat.slice(-200)));
+}
+function addChatMessage(as, text){
+  const t = String(text||"").trim();
+  if(!t) return;
+  state.chat.push({id:Math.random().toString(16).slice(2), as, text:t, ts:Date.now()});
+  saveChat();
+  renderChat(true);
+}
+function renderChat(scroll=false){
+  if(!elChatLog) return;
+  elChatLog.innerHTML = "";
+  for(const m of state.chat){
+    const div = document.createElement("div");
+    div.className = `msg ${m.as}`;
+    const who = (m.as==='w') ? "White" : "Black";
+    div.innerHTML = `
+      <div class="meta"><span>${who}</span><span>${fmtTime(m.ts)}</span></div>
+      <div class="txt">${escapeHtml(m.text)}</div>
+    `;
+    elChatLog.appendChild(div);
+  }
+  if(scroll) elChatLog.scrollTop = elChatLog.scrollHeight;
+}
+
+if(chatForm){
+  chatForm.addEventListener("submit",(e)=>{
+    e.preventDefault();
+    addChatMessage(chatAs?.value || "w", chatInput?.value || "");
+    if(chatInput) chatInput.value = "";
+    chatInput?.focus();
+  });
+}
+btnClearChat?.addEventListener("click", ()=>{
+  state.chat = [];
+  saveChat();
+  renderChat(true);
+});
+
+/* -----------------------------
+   Chess: init board
+----------------------------- */
+function initialBoard(){
+  const b = Array.from({length:8}, ()=>Array(8).fill(null));
+  b[0] = ["br","bn","bb","bq","bk","bb","bn","br"];
+  b[1] = Array(8).fill("bp");
+  b[6] = Array(8).fill("wp");
+  b[7] = ["wr","wn","wb","wq","wk","wb","wn","wr"];
+  return b;
+}
+
+function findKing(board, color){
+  for(let r=0;r<8;r++){
+    for(let c=0;c<8;c++){
+      if(board[r][c]===color+'k') return {r,c};
+    }
+  }
+  return null;
+}
+
+/* -----------------------------
+   Move generation (pseudo)
+----------------------------- */
+function getPseudoMoves(board, r, c, opts={}){
+  const p = board[r][c];
+  if(!p) return [];
+  const color = pieceColor(p);
+  const t = pieceType(p);
+  const moves=[];
+  const add=(toR,toC, extra={})=>{
+    moves.push({from:{r,c}, to:{r:toR,c:toC}, piece:p, capture:board[toR][toC], ...extra});
+  };
+
+  const forward = (color==='w') ? -1 : 1;
+  const startRank = (color==='w') ? 6 : 1;
+  const promoRank = (color==='w') ? 0 : 7;
+
+  if(t==='p'){
+    // attacks
+    for(const [dr,dc] of [[forward,-1],[forward,1]]){
+      const nr=r+dr,nc=c+dc;
+      if(!inBounds(nr,nc)) continue;
+      if(opts.attacksOnly){
+        add(nr,nc,{attacksOnly:true});
+      }else{
+        const target = board[nr][nc];
+        if(target && pieceColor(target)!==color){
+          add(nr,nc,{isCapture:true, isPromotion:(nr===promoRank)});
+        }
+        if(state.enPassant && state.enPassant.r===nr && state.enPassant.c===nc){
+          add(nr,nc,{isEnPassant:true, isCapture:true});
+        }
+      }
+    }
+    if(opts.attacksOnly) return moves;
+
+    const oneR=r+forward;
+    if(inBounds(oneR,c) && !board[oneR][c]){
+      add(oneR,c,{isPromotion:(oneR===promoRank)});
+      const twoR=r+2*forward;
+      if(r===startRank && !board[twoR][c]){
+        add(twoR,c,{isDoublePawn:true});
+      }
+    }
+  }
+
+  if(t==='n'){
+    for(const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]){
+      const nr=r+dr,nc=c+dc;
+      if(!inBounds(nr,nc)) continue;
+      const target=board[nr][nc];
+      if(!target || pieceColor(target)!==color) add(nr,nc,{isCapture:!!target});
+    }
+  }
+
+  if(t==='b' || t==='r' || t==='q'){
+    const rays=[];
+    if(t==='b'||t==='q') rays.push([-1,-1],[-1,1],[1,-1],[1,1]);
+    if(t==='r'||t==='q') rays.push([-1,0],[1,0],[0,-1],[0,1]);
+    for(const [dr,dc] of rays){
+      let nr=r+dr,nc=c+dc;
+      while(inBounds(nr,nc)){
+        const target=board[nr][nc];
+        if(!target) add(nr,nc);
+        else { if(pieceColor(target)!==color) add(nr,nc,{isCapture:true}); break; }
+        nr+=dr; nc+=dc;
+      }
+    }
+  }
+
+  if(t==='k'){
+    for(const [dr,dc] of [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]]){
+      const nr=r+dr,nc=c+dc;
+      if(!inBounds(nr,nc)) continue;
+      const target=board[nr][nc];
+      if(!target || pieceColor(target)!==color) add(nr,nc,{isCapture:!!target});
+    }
+    if(opts.attacksOnly) return moves;
+
+    if(color==='w'){
+      if(state.castling.wK) add(7,6,{isCastle:true, rookFrom:{r:7,c:7}, rookTo:{r:7,c:5}});
+      if(state.castling.wQ) add(7,2,{isCastle:true, rookFrom:{r:7,c:0}, rookTo:{r:7,c:3}});
+    }else{
+      if(state.castling.bK) add(0,6,{isCastle:true, rookFrom:{r:0,c:7}, rookTo:{r:0,c:5}});
+      if(state.castling.bQ) add(0,2,{isCastle:true, rookFrom:{r:0,c:0}, rookTo:{r:0,c:3}});
+    }
+  }
+  return moves;
+}
+
+function isSquareAttacked(board, tr, tc, byColor){
+  for(let r=0;r<8;r++){
+    for(let c=0;c<8;c++){
+      const p=board[r][c];
+      if(!p || pieceColor(p)!==byColor) continue;
+      const attacks = getPseudoMoves(board,r,c,{attacksOnly:true});
+      if(attacks.some(m=>m.to.r===tr && m.to.c===tc)) return true;
+    }
+  }
+  return false;
+}
+function isKingInCheck(color, board=state.board){
+  const k=findKing(board,color);
+  if(!k) return false;
+  return isSquareAttacked(board,k.r,k.c,opposite(color));
+}
+
+function simulateMove(board, move){
+  const b=clone(board);
+  const {from,to,piece}=move;
+  b[from.r][from.c]=null;
+
+  if(move.isEnPassant){
+    const dir = (pieceColor(piece)==='w') ? 1 : -1;
+    b[to.r+dir][to.c]=null;
+  }
+  if(move.isCastle){
+    const rf=move.rookFrom, rt=move.rookTo;
+    b[rt.r][rt.c]=b[rf.r][rf.c];
+    b[rf.r][rf.c]=null;
+  }
+  if(move.isPromotion) b[to.r][to.c]=pieceColor(piece)+'q';
+  else b[to.r][to.c]=piece;
+  return b;
+}
+
+function isCastleLegal(m, color){
+  if(isKingInCheck(color)) return false;
+  const row=m.from.r;
+  if(m.to.c===6){
+    if(state.board[row][5]||state.board[row][6]) return false;
+    if(isSquareAttacked(state.board,row,5,opposite(color))) return false;
+    if(isSquareAttacked(state.board,row,6,opposite(color))) return false;
+    if(state.board[row][7] !== color+'r') return false;
+  }
+  if(m.to.c===2){
+    if(state.board[row][1]||state.board[row][2]||state.board[row][3]) return false;
+    if(isSquareAttacked(state.board,row,3,opposite(color))) return false;
+    if(isSquareAttacked(state.board,row,2,opposite(color))) return false;
+    if(state.board[row][0] !== color+'r') return false;
+  }
+  return true;
+}
+
+function getLegalMoves(piece, from){
+  if(!piece) return [];
+  const color=pieceColor(piece);
+  if(color!==state.turn) return [];
+  const pseudo=getPseudoMoves(state.board,from.r,from.c,{attacksOnly:false});
+  const legal=[];
+  for(const m of pseudo){
+    if(m.isCastle && !isCastleLegal(m,color)) continue;
+    const sim=simulateMove(state.board,m);
+    if(!isKingInCheck(color,sim)) legal.push(m);
+  }
+  return legal;
+}
+
+function pushHistory(){
+  state.history.push({
+    board: clone(state.board),
+    turn: state.turn,
+    castling: clone(state.castling),
+    enPassant: state.enPassant ? {...state.enPassant} : null,
+    lastMove: state.lastMove ? clone(state.lastMove) : null,
+    gameOver: state.gameOver,
+    halfmove: state.halfmove,
+    fullmove: state.fullmove
+  });
+  if(btnUndo) btnUndo.disabled = state.history.length===0;
+}
+
+function updateCastlingRights(m){
+  const {from,to,piece}=m;
+  const c=pieceColor(piece);
+  if(pieceType(piece)==='k'){
+    if(c==='w'){ state.castling.wK=false; state.castling.wQ=false; }
+    else{ state.castling.bK=false; state.castling.bQ=false; }
+  }
+  if(pieceType(piece)==='r'){
+    if(c==='w'){
+      if(from.r===7 && from.c===7) state.castling.wK=false;
+      if(from.r===7 && from.c===0) state.castling.wQ=false;
+    }else{
+      if(from.r===0 && from.c===7) state.castling.bK=false;
+      if(from.r===0 && from.c===0) state.castling.bQ=false;
+    }
+  }
+  const captured=m.capture;
+  if(captured && pieceType(captured)==='r'){
+    const oc=pieceColor(captured);
+    if(oc==='w'){
+      if(to.r===7 && to.c===7) state.castling.wK=false;
+      if(to.r===7 && to.c===0) state.castling.wQ=false;
+    }else{
+      if(to.r===0 && to.c===7) state.castling.bK=false;
+      if(to.r===0 && to.c===0) state.castling.bQ=false;
+    }
+  }
+}
+
+function hasAnyLegalMove(color){
+  const saved=state.turn; state.turn=color;
+  try{
+    for(let r=0;r<8;r++){
+      for(let c=0;c<8;c++){
+        const p=state.board[r][c];
+        if(!p || pieceColor(p)!==color) continue;
+        if(getLegalMoves(p,{r,c}).length>0) return true;
+      }
+    }
+    return false;
+  } finally {
+    state.turn=saved;
+  }
+}
+
+function updateGameStatus(){
+  const color=state.turn;
+  const inCheck=isKingInCheck(color);
+  const hasMove=hasAnyLegalMove(color);
+
+  if(!hasMove){
+    state.gameOver=true;
+    if(statusText){
+      statusText.textContent = inCheck
+        ? (color==='w' ? "کیش‌مات! سیاه برد." : "کیش‌مات! سفید برد.")
+        : "استیل‌میت (بن‌بست)!";
+    }
+  }else{
+    state.gameOver=false;
+    if(statusText) statusText.textContent = inCheck ? "کیش!" : "در حال بازی";
+  }
+}
+
+function applyMove(m){
+  const {from,to,piece}=m;
+
+  state.lastMove={from:{...from}, to:{...to}};
+  state.enPassant=null;
+
+  state.board[from.r][from.c]=null;
+
+  if(m.isEnPassant){
+    const dir=(pieceColor(piece)==='w')?1:-1;
+    state.board[to.r+dir][to.c]=null;
+  }
+  if(m.isCastle){
+    const rf=m.rookFrom, rt=m.rookTo;
+    state.board[rt.r][rt.c]=state.board[rf.r][rf.c];
+    state.board[rf.r][rf.c]=null;
+  }
+
+  state.board[to.r][to.c]=piece;
+
+  if(pieceType(piece)==='p' && m.isDoublePawn){
+    const midR=(from.r+to.r)/2;
+    state.enPassant={r:midR,c:from.c};
+  }
+
+  updateCastlingRights(m);
+  if(state.turn==='b') state.fullmove++;
+}
+
+function endTurn(){
+  state.turn = opposite(state.turn);
+  state.selected=null;
+  state.legalMoves=[];
+  updateGameStatus();
+  renderSide();
+  sync3DFromState(true);
+}
+
+function makeMove(move){
+  if(state.gameOver) return;
+  if(state.pendingPromotion) return;
+
+  const piece=move.piece;
+  const color=pieceColor(piece);
+  if(color!==state.turn) return;
+
+  const legal=getLegalMoves(piece,move.from);
+  const found=legal.find(m =>
+    m.to.r===move.to.r && m.to.c===move.to.c &&
+    !!m.isCastle===!!move.isCastle && !!m.isEnPassant===!!move.isEnPassant
+  );
+  if(!found) return;
+
+  pushHistory();
+  applyMove(found);
+
+  if(found.isPromotion){
+    state.pendingPromotion=found;
+    openPromotionModal(color);
+    return;
+  }
+  endTurn();
+}
+
+function undoMove(){
+  if(state.pendingPromotion) return;
+  const prev=state.history.pop();
+  if(!prev) return;
+  state.board=prev.board;
+  state.turn=prev.turn;
+  state.castling=prev.castling;
+  state.enPassant=prev.enPassant;
+  state.lastMove=prev.lastMove;
+  state.gameOver=prev.gameOver;
+  state.halfmove=prev.halfmove;
+  state.fullmove=prev.fullmove;
+
+  state.selected=null;
+  state.legalMoves=[];
+  if(btnUndo) btnUndo.disabled = state.history.length===0;
+
+  updateGameStatus();
+  renderSide();
+  sync3DFromState(true);
+}
+
+/* -----------------------------
+   Promotion modal
+----------------------------- */
+function pieceNameFA(t){
+  return ({q:"وزیر", r:"رخ", b:"فیل", n:"اسب"})[t] || t;
+}
+function openPromotionModal(color){
+  if(!promoGrid || !promoModal) return;
+  promoGrid.innerHTML="";
+  const options=['q','r','b','n'];
+  options.forEach(t=>{
+    const btn=document.createElement("button");
+    btn.className="promoBtn";
+    btn.type="button";
+    btn.innerHTML = `<div class="promoLbl">${pieceNameFA(t)}</div>`;
+    btn.addEventListener("click",()=>choosePromotion(t));
+    promoGrid.appendChild(btn);
+  });
+  promoModal.classList.add("show");
+  if(ruleText) ruleText.textContent="پروموشن: انتخاب کن…";
+}
+function closePromotionModal(){
+  promoModal?.classList.remove("show");
+}
+promoModal?.querySelector?.(".backdrop")?.addEventListener?.("click",(e)=>{ /* جلوگیری */ });
+
+function choosePromotion(type){
+  const m=state.pendingPromotion;
+  if(!m) return;
+  const color=pieceColor(m.piece);
+  state.board[m.to.r][m.to.c]=color+type;
+  state.pendingPromotion=null;
+  closePromotionModal();
+  endTurn();
+}
+
+/* -----------------------------
+   Side render
+----------------------------- */
+function renderSide(){
+  if(turnText) turnText.textContent = state.turn==='w' ? "White" : "Black";
+  if(turnDot)  turnDot.className = "dotTurn " + (state.turn==='w' ? "" : "black");
+  if(btnUndo)  btnUndo.disabled = state.history.length===0 || !!state.pendingPromotion;
+  if(state.pendingPromotion && statusText) statusText.textContent = "در انتظار پروموشن…";
+  renderChat(false);
+}
+
+/* ============================================================
+   Three.js Setup
+============================================================ */
+const THREE = window.THREE;
+
+if(!THREE){
+  console.warn("THREE هنوز لود نشده، کمی صبر...");
+  setTimeout(()=> location.reload(), 500);
+}
+
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x0b0c12, 8.5, 18.5);
+
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 60);
+camera.position.set(6.2, 7.4, 8.4);
+
+const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+renderer.physicallyCorrectLights = true;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+renderer.outputEncoding = THREE.sRGBEncoding;
+
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+wrap.appendChild(renderer.domElement);
+// ===== کنترل ساده دوربین (بدون OrbitControls) =====
+let camYaw = 0.75;       // زاویه افقی
+let camPitch = 0.82;     // زاویه عمودی
+let camDist = 12.0;      // فاصله
+const camTarget = new THREE.Vector3(0, 0.25, 0);
+
+function clamp(v,min,max){ return Math.max(min, Math.min(max, v)); }
+
+function updateCamera(){
+  camPitch = clamp(camPitch, 0.35, 1.25);
+  camDist  = clamp(camDist, 9.5, 16.0);
+
+  const x = Math.cos(camYaw) * Math.cos(camPitch) * camDist;
+  const z = Math.sin(camYaw) * Math.cos(camPitch) * camDist;
+  const y = Math.sin(camPitch) * camDist;
+
+  camera.position.set(x, y, z);
+  camera.lookAt(camTarget);
+}
+
+// drag برای چرخش دوربین
+let camDragging = false;
+let lastX = 0, lastY = 0;
+
+renderer.domElement.addEventListener("pointerdown", (e)=>{
+  // اگر روی مهره drag می‌کنی، دوربین نچرخه
+  if(dragging) return;
+  if(e.button !== 0) return;
+  camDragging = true;
+  lastX = e.clientX; lastY = e.clientY;
+});
+
+window.addEventListener("pointermove", (e)=>{
+  if(!camDragging) return;
+  const dx = e.clientX - lastX;
+  const dy = e.clientY - lastY;
+  lastX = e.clientX; lastY = e.clientY;
+
+  camYaw   -= dx * 0.004;
+  camPitch -= dy * 0.004;
+
+  updateCamera();
+});
+
+window.addEventListener("pointerup", ()=>{ camDragging = false; });
+
+// wheel برای zoom
+renderer.domElement.addEventListener("wheel", (e)=>{
+  camDist += e.deltaY * 0.01;
+  updateCamera();
+}, { passive:true });
+
+updateCamera();
+
+function resize(){
+  const r = wrap.getBoundingClientRect();
+  const w = Math.max(1, Math.floor(r.width));
+  const h = Math.max(1, Math.floor(r.height));
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener("resize", resize);
+
+// Lights
+const ambient = new THREE.AmbientLight(0xffffff, 0.55);
+scene.add(ambient);
+
+const key = new THREE.DirectionalLight(0xffffff, 1.15);
+key.position.set(6, 10, 5);
+key.castShadow = true;
+key.shadow.mapSize.set(2048,2048);
+key.shadow.camera.near = 1;
+key.shadow.camera.far = 26;
+key.shadow.camera.left = -10;
+key.shadow.camera.right = 10;
+key.shadow.camera.top = 10;
+key.shadow.camera.bottom = -10;
+scene.add(key);
+
+const fill = new THREE.DirectionalLight(0xffe2b8, 0.38);
+fill.position.set(-6, 6, -6);
+scene.add(fill);
+
+const rim = new THREE.DirectionalLight(0xb6d7ff, 0.25);
+rim.position.set(-10, 4, 6);
+scene.add(rim);
+
+// Table plane
+const table = new THREE.Mesh(
+  new THREE.PlaneGeometry(30,30),
+  new THREE.MeshStandardMaterial({ color: 0x0b0c12, roughness: 1.0, metalness: 0.0 })
+);
+table.rotation.x = -Math.PI/2;
+table.position.y = 0;
+table.receiveShadow = true;
+scene.add(table);
+
+// Wood texture (canvas)
+function makeWoodTexture(){
+  const c=document.createElement("canvas");
+  c.width=512; c.height=512;
+  const g=c.getContext("2d");
+  g.fillStyle="#3a2314"; g.fillRect(0,0,512,512);
+  for(let i=0;i<1200;i++){
+    const y=Math.random()*512;
+    const a=0.03+Math.random()*0.08;
+    g.strokeStyle=`rgba(255,220,170,${a})`;
+    g.beginPath();
+    g.moveTo(0,y);
+    g.bezierCurveTo(150,y+(Math.random()*40-20), 350,y+(Math.random()*40-20), 512,y);
+    g.stroke();
+  }
+  const grd=g.createRadialGradient(256,256,40,256,256,280);
+  grd.addColorStop(0,"rgba(0,0,0,0)");
+  grd.addColorStop(1,"rgba(0,0,0,.35)");
+  g.fillStyle=grd; g.fillRect(0,0,512,512);
+
+  const tex=new THREE.CanvasTexture(c);
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+  tex.repeat.set(1,1);
+  tex.anisotropy=8;
+  return tex;
+}
+const woodTex = makeWoodTexture();
+
+// Board
+const boardGroup = new THREE.Group();
+scene.add(boardGroup);
+
+const boardSize = 6.4;
+const boardThickness = 0.45;
+const frame = new THREE.Mesh(
+  new THREE.BoxGeometry(boardSize+0.9, boardThickness, boardSize+0.9),
+  new THREE.MeshStandardMaterial({ map: woodTex, roughness:0.65, metalness:0.05 })
+);
+frame.position.y = boardThickness/2;
+frame.castShadow = true;
+frame.receiveShadow = true;
+boardGroup.add(frame);
+
+// Squares (64)
+const squaresGroup = new THREE.Group();
+squaresGroup.position.y = boardThickness + 0.01;
+boardGroup.add(squaresGroup);
+
+const sqSize = boardSize/8;
+const sqGeo = new THREE.BoxGeometry(sqSize, 0.06, sqSize);
+
+// Highlights
+const hlGeo = new THREE.PlaneGeometry(sqSize*0.92, sqSize*0.92);
+const hlMatMove = new THREE.MeshBasicMaterial({ color: 0x6effd7, transparent:true, opacity:0.22, side:THREE.DoubleSide });
+const hlMatCap  = new THREE.MeshBasicMaterial({ color: 0xff6a6a, transparent:true, opacity:0.25, side:THREE.DoubleSide });
+const hlMatLast = new THREE.MeshBasicMaterial({ color: 0xffd478, transparent:true, opacity:0.18, side:THREE.DoubleSide });
+const hlMatCheck= new THREE.MeshBasicMaterial({ color: 0xff3a3a, transparent:true, opacity:0.22, side:THREE.DoubleSide });
+
+const squares = [];
+for(let r=0;r<8;r++){
+  for(let c=0;c<8;c++){
+    const isLight = (r+c)%2===0;
+    const mat = new THREE.MeshStandardMaterial({
+      color: isLight ? 0xe7d6b8 : 0x6b4a2f,
+      roughness: isLight ? 0.55 : 0.65,
+      metalness: 0.02
+    });
+    const m = new THREE.Mesh(sqGeo, mat);
+    m.receiveShadow = true;
+    m.userData = { type:"square", r, c };
+
+    const x = (c-3.5)*sqSize;
+    const z = (r-3.5)*sqSize;
+    m.position.set(x, 0, z);
+    squaresGroup.add(m);
+
+    const mkHL=(mat)=>{
+      const h = new THREE.Mesh(hlGeo, mat);
+      h.rotation.x = -Math.PI/2;
+      h.position.set(x, 0.04, z);
+      h.visible=false;
+      squaresGroup.add(h);
+      return h;
+    };
+
+    squares.push({r,c,mesh:m, hlMove:mkHL(hlMatMove), hlCap:mkHL(hlMatCap), hlLast:mkHL(hlMatLast), hlCheck:mkHL(hlMatCheck)});
+  }
+}
+
+function squareToWorld(r,c){
+  const x = (c-3.5)*sqSize;
+  const z = (r-3.5)*sqSize;
+  return new THREE.Vector3(x, boardThickness+0.07, z);
+}
+
+// Pieces group
+const piecesGroup = new THREE.Group();
+piecesGroup.position.y = boardThickness + 0.06;
+boardGroup.add(piecesGroup);
+
+// Piece materials per theme
+let matWhite, matBlack;
+function makePieceMats(theme){
+  const gold = new THREE.MeshPhysicalMaterial({
+    color: 0xd8b35a,
+    metalness: 1.0,
+    roughness: 0.22,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.12
+  });
+
+  const obsidian = new THREE.MeshPhysicalMaterial({
+    color: 0x0c0d12,
+    metalness: 0.45,
+    roughness: 0.14,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.08
+  });
+  // ===== هاله کیش برای شاه =====
+const checkGlow = new THREE.Mesh(
+  new THREE.RingGeometry(0.18, 0.34, 40),
+  new THREE.MeshBasicMaterial({ color: 0xff3a3a, transparent:true, opacity:0.0, side:THREE.DoubleSide })
+);
+checkGlow.rotation.x = -Math.PI/2;
+checkGlow.position.y = 0.11;
+piecesGroup.add(checkGlow);
+
+
+  const steel = new THREE.MeshPhysicalMaterial({
+    color: 0xbec7d6,
+    metalness: 1.0,
+    roughness: 0.28,
+    clearcoat: 0.85,
+    clearcoatRoughness: 0.12
+  });
+
+  const glass = new THREE.MeshPhysicalMaterial({
+    color: 0xdfe9ff,
+    metalness: 0.0,
+    roughness: 0.05,
+    transmission: 1.0,
+    thickness: 0.55,
+    ior: 1.5,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.03
+  });
+
+  if(theme==="marble"){
+    matWhite = glass;
+    matBlack = steel;
+  }else if(theme==="mafia"){
+    matWhite = new THREE.MeshPhysicalMaterial({ ...gold, color: new THREE.Color(0xe0b85c) });
+    matBlack = obsidian;
+  }else{
+    matWhite = gold;
+    matBlack = obsidian;
+  }
+}
+
+
+function latheFromProfile(points, segments=48){
+  const pts = points.map(p=> new THREE.Vector2(p[0], p[1]));
+  const geo = new THREE.LatheGeometry(pts, segments);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+const profiles = {
+  p: latheFromProfile([[0.0,0],[0.35,0],[0.38,0.05],[0.28,0.12],[0.22,0.22],[0.30,0.34],[0.22,0.46],[0.18,0.60],[0.22,0.72],[0.18,0.85],[0.00,0.85]]),
+  r: latheFromProfile([[0.0,0],[0.42,0],[0.46,0.06],[0.38,0.14],[0.36,0.24],[0.40,0.34],[0.34,0.52],[0.34,0.72],[0.42,0.80],[0.38,0.92],[0.00,0.92]]),
+  n: latheFromProfile([[0.0,0],[0.42,0],[0.48,0.06],[0.32,0.18],[0.22,0.34],[0.26,0.50],[0.32,0.62],[0.26,0.80],[0.10,0.95],[0.00,0.95]]),
+  b: latheFromProfile([[0.0,0],[0.42,0],[0.46,0.06],[0.34,0.16],[0.28,0.30],[0.34,0.44],[0.26,0.62],[0.18,0.78],[0.26,0.92],[0.00,0.92]]),
+  q: latheFromProfile([[0.0,0],[0.44,0],[0.48,0.06],[0.36,0.16],[0.30,0.30],[0.38,0.44],[0.30,0.62],[0.22,0.76],[0.34,0.92],[0.24,1.06],[0.00,1.06]]),
+  k: latheFromProfile([[0.0,0],[0.44,0],[0.48,0.06],[0.36,0.18],[0.30,0.34],[0.38,0.48],[0.30,0.66],[0.26,0.84],[0.30,1.02],[0.18,1.18],[0.00,1.18]])
+};
+
+function createPieceMesh(piece){
+  const col = pieceColor(piece);
+  const t = pieceType(piece);
+  const geo = profiles[t] || profiles.p;
+  const mat = (col==='w') ? matWhite : matBlack;
+
+  const body = new THREE.Mesh(geo, mat);
+  body.castShadow=true;
+  body.receiveShadow=false;
+
+  const scale = 0.72;
+  body.scale.set(scale, scale, scale);
+  body.position.y = 0.02;
+
+  const g = new THREE.Group();
+  g.add(body);
+
+  if(t==='k' || t==='q'){
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.12, 22, 18), mat);
+    cap.position.y = (t==='k') ? 0.90 : 0.82;
+    cap.castShadow=true;
+    g.add(cap);
+  }
+
+  g.userData = { type:"piece", piece };
+    // ===== جزئیات خفن‌تر برای حس واقعی =====
+  if(t==='r'){
+    // دندانه‌های رخ
+    const crenelGeo = new THREE.BoxGeometry(0.10, 0.10, 0.10);
+    for(let i=0;i<6;i++){
+      const a = (i/6)*Math.PI*2;
+      const b = new THREE.Mesh(crenelGeo, mat);
+      b.position.set(Math.cos(a)*0.32, 0.84, Math.sin(a)*0.32);
+      b.castShadow = true;
+      g.add(b);
+    }
+  }
+
+  if(t==='b'){
+    // شیار فیل (با قطعه تیره تزئینی)
+    const slit = new THREE.Mesh(
+      new THREE.BoxGeometry(0.06, 0.18, 0.26),
+      new THREE.MeshStandardMaterial({ color: 0x05060a, roughness:1, metalness:0 })
+    );
+    slit.position.set(0, 0.72, 0);
+    slit.castShadow = false;
+    g.add(slit);
+  }
+
+  if(t==='k'){
+    // صلیب شاه
+    const crossMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness:0.25, metalness:0.2, transparent:true, opacity:0.75 });
+    const v = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.22, 0.04), crossMat);
+    const h = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.04, 0.04), crossMat);
+    v.position.y = 1.03;
+    h.position.y = 1.03;
+    g.add(v,h);
+  }
+
+  if(t==='q'){
+    // تاج ملکه (حلقه + 6 نقطه)
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.03, 14, 40), mat);
+    ring.rotation.x = Math.PI/2;
+    ring.position.y = 0.90;
+    ring.castShadow = true;
+    g.add(ring);
+
+    for(let i=0;i<6;i++){
+      const a=(i/6)*Math.PI*2;
+      const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.05, 18, 14), mat);
+      pearl.position.set(Math.cos(a)*0.22, 0.95, Math.sin(a)*0.22);
+      pearl.castShadow = true;
+      g.add(pearl);
+    }
+  }
+return g;
+}
+
+const pieceMeshes = new Map();
+const keyRC = (r,c)=> r+","+c;
+
+function clearPieces3D(){
+  for(const g of pieceMeshes.values()) piecesGroup.remove(g);
+  pieceMeshes.clear();
+}
+
+function placePieceAt(piece, r,c){
+  const g = createPieceMesh(piece);
+  const pos = squareToWorld(r,c);
+  g.position.copy(pos);
+  g.position.y = 0.08;
+  g.userData.r = r;
+  g.userData.c = c;
+  piecesGroup.add(g);
+  pieceMeshes.set(keyRC(r,c), g);
+}
+
+function sync3DFromState(rebuild=false){
+  for(const s of squares){
+    s.hlMove.visible=false;
+    s.hlCap.visible=false;
+    s.hlLast.visible=false;
+    s.hlCheck.visible=false;
+  }
+
+  if(state.lastMove){
+    const a = squares.find(x=>x.r===state.lastMove.from.r && x.c===state.lastMove.from.c);
+    const b = squares.find(x=>x.r===state.lastMove.to.r && x.c===state.lastMove.to.c);
+    if(a) a.hlLast.visible=true;
+    if(b) b.hlLast.visible=true;
+  }
+
+  if(isKingInCheck(state.turn)){
+    const k = findKing(state.board, state.turn);
+    if(k){
+      const s = squares.find(x=>x.r===k.r && x.c===k.c);
+      if(s) s.hlCheck.visible=true;
+    }
+  }
+
+  for(const m of state.legalMoves){
+    const s = squares.find(x=>x.r===m.to.r && x.c===m.to.c);
+    if(!s) continue;
+    const cap = (m.isCapture || m.capture || m.isEnPassant);
+    if(cap) s.hlCap.visible=true;
+    else s.hlMove.visible=true;
+  }
+
+  // ساده و مطمئن: rebuild
+  clearPieces3D();
+  for(let r=0;r<8;r++){
+    for(let c=0;c<8;c++){
+      const p=state.board[r][c];
+      if(p) placePieceAt(p,r,c);
+    }
+  }
+}
+
+function applyThemeTo3D(){
+  const t = document.documentElement.getAttribute("data-theme") || "royal";
+  makePieceMats(t);
+
+  for(const s of squares){
+    const isLight = (s.r+s.c)%2===0;
+    if(t==="marble"){
+      s.mesh.material.color.set(isLight ? 0xf0f0f2 : 0xb9bcc6);
+      s.mesh.material.roughness = isLight ? 0.35 : 0.45;
+      s.mesh.material.metalness = 0.08;
+      frame.material.roughness = 0.65;
+    }else if(t==="mafia"){
+      s.mesh.material.color.set(isLight ? 0x2b2430 : 0x141018);
+      s.mesh.material.roughness = 0.55;
+      s.mesh.material.metalness = 0.08;
+      frame.material.roughness = 0.55;
+    }else{
+      s.mesh.material.color.set(isLight ? 0xe7d6b8 : 0x6b4a2f);
+      s.mesh.material.roughness = isLight ? 0.55 : 0.65;
+      s.mesh.material.metalness = 0.02;
+      frame.material.roughness = 0.65;
+    }
+  }
+
+  sync3DFromState(true);
+}
+
+function setCameraFlip(flipped){
+  camYaw += Math.PI;
+  updateCamera();
+}
+
+
+/* -----------------------------
+   Picking & Dragging
+----------------------------- */
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const dragPlane = new THREE.Plane(new THREE.Vector3(0,1,0), -(boardThickness+0.10));
+const dragPoint = new THREE.Vector3();
+
+let dragging = null;
+
+function getIntersections(event){
+  const rect = renderer.domElement.getBoundingClientRect();
+  const x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+  const y = -(((event.clientY - rect.top) / rect.height) * 2 - 1);
+  pointer.set(x,y);
+  raycaster.setFromCamera(pointer, camera);
+
+  const objs = [];
+  piecesGroup.traverse(o=>{ if(o.userData?.type==="piece") objs.push(o); });
+  squaresGroup.traverse(o=>{ if(o.userData?.type==="square") objs.push(o); });
+  return raycaster.intersectObjects(objs, true);
+}
+
+function pickTopPiece(intersects){
+  for(const hit of intersects){
+    let o = hit.object;
+    while(o && o.parent && o.userData?.type!=="piece") o=o.parent;
+    if(o?.userData?.type==="piece") return o;
+  }
+  return null;
+}
+function pickSquare(intersects){
+  for(const hit of intersects){
+    let o = hit.object;
+    if(o?.userData?.type==="square") return o.userData;
+  }
+  return null;
+}
+
+function setSelectedSquare(r,c){
+  const p = state.board[r][c];
+  if(p && pieceColor(p)===state.turn){
+    state.selected={r,c};
+    state.legalMoves=getLegalMoves(p,{r,c});
+    if(ruleText) ruleText.textContent="خانه مقصد را انتخاب کن…";
+    sync3DFromState(false);
+  }
+}
+
+function tryMoveTo(r,c){
+  if(!state.selected) return false;
+  const from = state.selected;
+  const piece = state.board[from.r][from.c];
+  const target = state.legalMoves.find(m=>m.to.r===r && m.to.c===c);
+  if(target){
+    makeMove(target);
+    if(ruleText) ruleText.textContent="کلیک/Drag برای حرکت";
+    return true;
+  }
+  return false;
+}
+
+function onPointerDown(e){
+  if(state.gameOver || state.pendingPromotion) return;
+
+  const hits = getIntersections(e);
+  const pieceMesh = pickTopPiece(hits);
+  const sq = pickSquare(hits);
+
+  if(pieceMesh){
+    const r=pieceMesh.userData.r;
+    const c=pieceMesh.userData.c;
+    const p=state.board[r][c];
+    if(!p || pieceColor(p)!==state.turn) return;
+
+    state.selected={r,c};
+    state.legalMoves=getLegalMoves(p,{r,c});
+    sync3DFromState(false);
+
+    dragging = { mesh: pieceMesh, from:{r,c}, piece: p };
+    renderer.domElement.setPointerCapture(e.pointerId);
+    e.preventDefault();
+    return;
+  }
+
+  if(sq){
+    const r=sq.r,c=sq.c;
+    const p=state.board[r][c];
+    if(!state.selected){
+      if(p && pieceColor(p)===state.turn) setSelectedSquare(r,c);
+      return;
+    }else{
+      if(p && pieceColor(p)===state.turn){ setSelectedSquare(r,c); return; }
+      if(!tryMoveTo(r,c)){
+        state.selected=null; state.legalMoves=[]; sync3DFromState(false);
+        if(ruleText) ruleText.textContent="کلیک/Drag برای حرکت";
+      }
+    }
+  }
+}
+
+function onPointerMove(e){
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+ pointer.y = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
+
+  raycaster.setFromCamera(pointer, camera);
+
+  if(dragging){
+    raycaster.ray.intersectPlane(dragPlane, dragPoint);
+    if(dragPoint){
+      dragging.mesh.position.x = dragPoint.x;
+      dragging.mesh.position.z = dragPoint.z;
+      dragging.mesh.position.y = 0.20;
+    }
+  }
+}
+
+function snapToNearestSquare(pos){
+  const c = Math.round(pos.x / sqSize + 3.5);
+  const r = Math.round(pos.z / sqSize + 3.5);
+  if(!inBounds(r,c)) return null;
+  return {r,c};
+}
+
+function onPointerUp(e){
+  if(!dragging) return;
+
+  const target = snapToNearestSquare(dragging.mesh.position);
+  const from = dragging.from;
+
+  if(target){
+    const moved = tryMoveTo(target.r, target.c);
+    if(!moved){
+      const p = squareToWorld(from.r, from.c);
+      dragging.mesh.position.copy(p);
+      dragging.mesh.position.y = 0.08;
+      state.selected=null;
+      state.legalMoves=[];
+      sync3DFromState(false);
+      if(ruleText) ruleText.textContent="کلیک/Drag برای حرکت";
+    }
+  }else{
+    const p = squareToWorld(from.r, from.c);
+    dragging.mesh.position.copy(p);
+    dragging.mesh.position.y = 0.08;
+  }
+
+  dragging = null;
+  try{ renderer.domElement.releasePointerCapture(e.pointerId); }catch{}
+}
+
+renderer.domElement.addEventListener("pointerdown", onPointerDown);
+renderer.domElement.addEventListener("pointermove", onPointerMove);
+renderer.domElement.addEventListener("pointerup", onPointerUp);
+
+/* -----------------------------
+   Buttons
+----------------------------- */
+btnUndo?.addEventListener("click", undoMove);
+btnFlip?.addEventListener("click", ()=>{
+  state.flipped = !state.flipped;
+  setCameraFlip(state.flipped);
+});
+btnRestart?.addEventListener("click", ()=> initGame(false));
+btnNew?.addEventListener("click", ()=> initGame(true));
+themeSelect?.addEventListener("change", (e)=> setTheme(e.target.value));
+
+/* -----------------------------
+   Init
+----------------------------- */
+function initGame(resetChat=false){
+  state.board = initialBoard();
+  state.turn = 'w';
+  state.flipped = false;
+  state.selected = null;
+  state.legalMoves = [];
+  state.lastMove = null;
+  state.history = [];
+  state.gameOver = false;
+
+  state.castling = { wK:true, wQ:true, bK:true, bQ:true };
+  state.enPassant = null;
+  state.pendingPromotion = null;
+  closePromotionModal();
+
+  if(ruleText) ruleText.textContent="کلیک/Drag برای حرکت";
+  updateGameStatus();
+
+  if(resetChat){
+    state.chat=[];
+    saveChat();
+  }else{
+    loadChat();
+  }
+  renderSide();
+
+  setCameraFlip(false);
+  sync3DFromState(true);
+}
+
+function animate(){
+  requestAnimationFrame(animate);
+  renderer.render(scene, camera);
+
+}
+
+loadTheme();
+makePieceMats(document.documentElement.getAttribute("data-theme") || "royal");
+resize();
+
+loadChat();
+renderChat(true);
+
+initGame(false);      // اول این
+
+applyThemeTo3D();     // بعد این
+
+animate();
+
+</script>
+</body>
+</html>
